@@ -1,0 +1,306 @@
+import { createContext, useContext, useMemo, useState } from 'react'
+
+export type Language = 'nl' | 'en'
+
+type TranslationMap = Record<string, string>
+
+interface I18nContextValue {
+  language: Language
+  setLanguage: (lang: Language) => void
+  toggleLanguage: () => void
+  t: (key: string, params?: Record<string, string | number>) => string
+}
+
+const LANGUAGE_KEY = 'quiz_language'
+
+const TRANSLATIONS: Record<Language, TranslationMap> = {
+  nl: {
+    'app.title': "Marcel's Reken Quiz",
+    'menu.subtitle': 'Kies een quiz-modus om te beginnen',
+    'menu.hotkeys': 'Sneltoetsen: 1-5 kiezen, Esc terug naar menu',
+    'menu.basic.title': 'Basisrekenen',
+    'menu.basic.sub': 'optellen, aftrekken, delen, vermenigvuldigen',
+    'menu.advanced.title': 'Gevorderde Wiskunde',
+    'menu.advanced.sub': 'machten, wortels en kwadraten',
+    'menu.fractions.title': 'Breuken & Percentages',
+    'menu.fractions.sub': 'rekenen met breuken en procenten',
+    'menu.sequence.title': 'Getallenreeksen',
+    'menu.sequence.sub': 'patronen en volgende term',
+    'menu.mixed.title': 'Gemengde Uitdaging',
+    'menu.mixed.sub': 'alle vraagtypes door elkaar',
+    'common.back': '← Terug',
+    'common.menu': '← Menu',
+    'common.start': 'Start Quiz →',
+    'common.mode': 'Modus',
+    'common.loading': 'Vraag laden...',
+    'common.question': 'Vraag',
+    'common.score': 'Score',
+    'common.avg': 'Gem',
+    'common.feedback': 'Feedback',
+    'common.settings': 'Instellingen',
+    'common.categories': 'Categorieen',
+    'common.hotkey': 'sneltoets',
+    'common.configKeys': 'G speelmodus, D moeilijkheid, Enter starten, Esc menu',
+    'common.playMode': 'Speelmodus',
+    'common.practice': 'Oefenen',
+    'common.challenge': 'Uitdaging',
+    'common.advancedSettings': 'Geavanceerde instellingen',
+    'common.about': 'About',
+    'common.help': 'Help',
+    'common.seed': 'Seed',
+    'common.random': 'Willekeurig',
+    'common.timer': 'Timer',
+    'common.duration': 'Duur',
+    'common.on': 'Aan',
+    'common.off': 'Uit',
+    'common.totalQuestions': 'Aantal vragen',
+    'common.unlimited': 'Onbeperkt',
+    'common.confirm': 'Bevestig antwoord',
+    'common.next': 'Volgende vraag →',
+    'common.results': 'Resultaten →',
+    'common.correct': '✓ Goed!',
+    'common.wrong': '✗ Fout! Juist: {answer}',
+    'common.keys': 'Sneltoetsen: 1-4 beantwoorden, Esc naar menu',
+    'feedback.off': 'Uit',
+    'feedback.wrong-only': 'Bij fout',
+    'feedback.all': 'Altijd',
+    'settings.selectAll': 'Alles',
+    'settings.selectNone': 'Geen',
+    'settings.unlimitedToggle': 'Onbeperkt',
+    'settings.minutesLess': 'Minder minuten',
+    'settings.minutesMore': 'Meer minuten',
+    'settings.questionsLess': 'Minder vragen',
+    'settings.questionsMore': 'Meer vragen',
+    'runner.time': 'Tijd',
+    'runner.mode.basic': 'Basisrekenen',
+    'runner.mode.advanced': 'Gevorderde Wiskunde',
+    'runner.mode.fractions': 'Breuken & Percentages',
+    'runner.mode.sequence': 'Getallenreeksen',
+    'runner.mode.mixed': 'Gemengde Uitdaging',
+    'runner.progress.unlimited': 'Onbeperkt',
+    'runner.optionsAria': 'Antwoordopties',
+    'summary.done': 'Quiz afgerond!',
+    'summary.score': 'Score',
+    'summary.accuracy': 'Nauwkeurig',
+    'summary.avgTime': 'Gem. tijd',
+    'summary.playAgain': 'Opnieuw spelen',
+    'summary.changeSettings': 'Instellingen wijzigen',
+    'summary.backMenu': '← Terug naar menu',
+    'summary.grade.excellent': 'Uitstekend! 🏆',
+    'summary.grade.good': 'Goed gedaan! 👍',
+    'summary.grade.ok': 'Oefening baart kunst.',
+    'summary.grade.keep': 'Blijf oefenen!',
+    'config.basic.title': 'Basisrekenen',
+    'config.advanced.title': 'Gevorderde Wiskunde',
+    'config.fractions.title': 'Breuken & Percentages',
+    'config.sequence.title': 'Getallenreeksen',
+    'config.mixed.title': 'Gemengde Uitdaging',
+    'config.difficulty': 'Moeilijkheid',
+    'config.askMode': 'Vraagmodus',
+    'config.easy': 'Makkelijk',
+    'config.medium': 'Gemiddeld',
+    'config.hard': 'Moeilijk',
+    'config.ultra': 'Ultra',
+    'config.difficultyDesc.easy': 'Easy: vmbo/havo onderbouw niveau. Eenvoudige 1-staps patronen zoals in toegankelijke IQ-oefeningen.',
+    'config.difficultyDesc.medium': 'Medium: HAVO/HBO niveau. Dit is de standaard (meest gebruikelijke) instap voor algemene IQ-assessments.',
+    'config.difficultyDesc.hard': 'Hard: universitair (master) niveau. Meerstaps redeneren met hogere werkgeheugenbelasting.',
+    'config.difficultyDesc.ultra': 'Ultra: zeer hoog abstractieniveau, bedoeld voor uitzonderlijk sterke patroonherkenning.',
+    'config.next': 'Volgende',
+    'config.missing': 'Ontbrekend',
+    'config.both': 'Beide',
+    'config.squareRange': 'Bereik (n)',
+    'config.min': 'Min',
+    'config.max': 'Max',
+    'config.rangeErrorMin': 'Min moet ≥ 1 en ≤ max zijn',
+    'config.rangeErrorMax': 'Max moet ≥ min zijn',
+    'config.advancedMixInfo': 'Gevorderde modus combineert machten/wortels met kwadratenvragen.',
+    'config.sequenceDifficulty': 'Reeks-moeilijkheid',
+    'config.mathDifficulty': 'Reken-moeilijkheid',
+    'config.sequenceTypes': 'Reeks-typen',
+    'feedback.hintsTitle': 'Herkenningshulp',
+    'feedback.pattern': 'Patroon',
+    'feedback.steps': 'Stappen',
+    'feedback.example': 'Voorbeeld',
+    'hint.sequence.pattern.arithmetic': 'Het verschil tussen opeenvolgende termen lijkt constant.',
+    'hint.sequence.pattern.geometric': 'De verhouding tussen opeenvolgende termen lijkt constant.',
+    'hint.sequence.pattern.quadratic': 'De tweede verschillen lijken constant (kwadratisch patroon).',
+    'hint.sequence.pattern.general': 'Zoek eerst naar verschillen, daarna naar herhaling of groei.',
+    'hint.sequence.step.1': 'Schrijf de verschillen tussen opeenvolgende termen op.',
+    'hint.sequence.step.2': 'Controleer of verschillen of verhoudingen zich herhalen.',
+    'hint.sequence.step.3': 'Gebruik het laatste patroon om de volgende of ontbrekende term te vinden.',
+    'hint.math.pattern.percent': 'Werk percentages om naar een factor (/100) of vergelijkingsverhouding.',
+    'hint.math.pattern.fraction': 'Breng breuken naar een gelijke noemer of gebruik omkeren bij delen.',
+    'hint.math.pattern.powerRoot': 'Herken omgekeerde bewerkingen: kwadraat ↔ wortel, macht ↔ n-de wortel.',
+    'hint.math.pattern.basic': 'Werk stap voor stap volgens de rekenvolgorde.',
+    'hint.math.step.1': 'Lees de bewerking en noteer bekende waarden.',
+    'hint.math.step.2': 'Voer de kernbewerking uit.',
+    'hint.math.step.3': 'Controleer met een snelle terugrekening.',
+  },
+  en: {
+    'app.title': "Marcel's Math Quiz",
+    'menu.subtitle': 'Choose a quiz mode to get started',
+    'menu.hotkeys': 'Hotkeys: 1-5 select, Esc returns to menu',
+    'menu.basic.title': 'Basic Math',
+    'menu.basic.sub': 'addition, subtraction, division, multiplication',
+    'menu.advanced.title': 'Advanced Math',
+    'menu.advanced.sub': 'powers, roots and squares',
+    'menu.fractions.title': 'Fractions & Percentages',
+    'menu.fractions.sub': 'fraction and percentage calculations',
+    'menu.sequence.title': 'Number Sequences',
+    'menu.sequence.sub': 'patterns and next term',
+    'menu.mixed.title': 'Mixed-Mode Challenge',
+    'menu.mixed.sub': 'all question types mixed',
+    'common.back': '← Back',
+    'common.menu': '← Menu',
+    'common.start': 'Start Quiz →',
+    'common.mode': 'Mode',
+    'common.loading': 'Loading question...',
+    'common.question': 'Question',
+    'common.score': 'Score',
+    'common.avg': 'Avg',
+    'common.feedback': 'Feedback',
+    'common.settings': 'Settings',
+    'common.categories': 'Categories',
+    'common.hotkey': 'hotkey',
+    'common.configKeys': 'G play mode, D difficulty, Enter start, Esc menu',
+    'common.playMode': 'Play mode',
+    'common.practice': 'Practice',
+    'common.challenge': 'Challenge',
+    'common.advancedSettings': 'Advanced settings',
+    'common.about': 'About',
+    'common.help': 'Help',
+    'common.seed': 'Seed',
+    'common.random': 'Random',
+    'common.timer': 'Timer',
+    'common.duration': 'Duration',
+    'common.on': 'On',
+    'common.off': 'Off',
+    'common.totalQuestions': 'Question count',
+    'common.unlimited': 'Unlimited',
+    'common.confirm': 'Confirm answer',
+    'common.next': 'Next question →',
+    'common.results': 'Results →',
+    'common.correct': '✓ Correct!',
+    'common.wrong': '✗ Incorrect! Correct: {answer}',
+    'common.keys': 'Keys: 1-4 answer, Esc to menu',
+    'feedback.off': 'Off',
+    'feedback.wrong-only': 'Wrong only',
+    'feedback.all': 'Always',
+    'settings.selectAll': 'All',
+    'settings.selectNone': 'None',
+    'settings.unlimitedToggle': 'Unlimited',
+    'settings.minutesLess': 'Fewer minutes',
+    'settings.minutesMore': 'More minutes',
+    'settings.questionsLess': 'Fewer questions',
+    'settings.questionsMore': 'More questions',
+    'runner.time': 'Time',
+    'runner.mode.basic': 'Basic Math',
+    'runner.mode.advanced': 'Advanced Math',
+    'runner.mode.fractions': 'Fractions & Percentages',
+    'runner.mode.sequence': 'Number Sequences',
+    'runner.mode.mixed': 'Mixed-Mode Challenge',
+    'runner.progress.unlimited': 'Unlimited',
+    'runner.optionsAria': 'Answer options',
+    'summary.done': 'Quiz complete!',
+    'summary.score': 'Score',
+    'summary.accuracy': 'Accuracy',
+    'summary.avgTime': 'Avg time',
+    'summary.playAgain': 'Play again',
+    'summary.changeSettings': 'Change settings',
+    'summary.backMenu': '← Back to menu',
+    'summary.grade.excellent': 'Excellent! 🏆',
+    'summary.grade.good': 'Great work! 👍',
+    'summary.grade.ok': 'Practice makes progress.',
+    'summary.grade.keep': 'Keep practicing!',
+    'config.basic.title': 'Basic Math',
+    'config.advanced.title': 'Advanced Math',
+    'config.fractions.title': 'Fractions & Percentages',
+    'config.sequence.title': 'Number Sequences',
+    'config.mixed.title': 'Mixed-Mode Challenge',
+    'config.difficulty': 'Difficulty',
+    'config.askMode': 'Question mode',
+    'config.easy': 'Easy',
+    'config.medium': 'Medium',
+    'config.hard': 'Hard',
+    'config.ultra': 'Ultra',
+    'config.difficultyDesc.easy': 'Easy: Dutch middle-school level. Mostly single-step logic and baseline IQ-style items.',
+    'config.difficultyDesc.medium': 'Medium: Dutch HAVO/HBO level. Default baseline used by many general IQ/adaptive assessments.',
+    'config.difficultyDesc.hard': 'Hard: Dutch university (master) level. Multi-step reasoning and heavier cognitive load.',
+    'config.difficultyDesc.ultra': 'Ultra: high-abstraction level intended for very strong analytical pattern solving.',
+    'config.next': 'Next term',
+    'config.missing': 'Missing term',
+    'config.both': 'Both',
+    'config.squareRange': 'Range (n)',
+    'config.min': 'Min',
+    'config.max': 'Max',
+    'config.rangeErrorMin': 'Min must be ≥ 1 and ≤ max',
+    'config.rangeErrorMax': 'Max must be ≥ min',
+    'config.advancedMixInfo': 'Advanced mode combines power/root questions with square questions.',
+    'config.sequenceDifficulty': 'Sequence difficulty',
+    'config.mathDifficulty': 'Math difficulty',
+    'config.sequenceTypes': 'Sequence types',
+    'feedback.hintsTitle': 'Pattern hints',
+    'feedback.pattern': 'Pattern',
+    'feedback.steps': 'Steps',
+    'feedback.example': 'Example',
+    'hint.sequence.pattern.arithmetic': 'The difference between consecutive terms appears constant.',
+    'hint.sequence.pattern.geometric': 'The ratio between consecutive terms appears constant.',
+    'hint.sequence.pattern.quadratic': 'Second differences appear constant (quadratic pattern).',
+    'hint.sequence.pattern.general': 'Start with differences, then look for repetition or growth.',
+    'hint.sequence.step.1': 'Write the differences between consecutive terms.',
+    'hint.sequence.step.2': 'Check whether differences or ratios repeat.',
+    'hint.sequence.step.3': 'Use the latest pattern to find the next or missing term.',
+    'hint.math.pattern.percent': 'Convert percentages to factors (/100) or comparative ratios.',
+    'hint.math.pattern.fraction': 'Use common denominators, or invert when dividing fractions.',
+    'hint.math.pattern.powerRoot': 'Use inverse operations: square ↔ root, power ↔ nth root.',
+    'hint.math.pattern.basic': 'Solve step by step following operation order.',
+    'hint.math.step.1': 'Read the operation and list known values.',
+    'hint.math.step.2': 'Perform the core operation carefully.',
+    'hint.math.step.3': 'Verify with a quick reverse check.',
+  },
+}
+
+const I18nContext = createContext<I18nContextValue | null>(null)
+
+function loadLanguage(): Language {
+  try {
+    const raw = localStorage.getItem(LANGUAGE_KEY)
+    if (raw === 'nl' || raw === 'en') return raw
+  } catch {
+    // ignore storage errors
+  }
+  return 'nl'
+}
+
+export function I18nProvider({ children }: { children: React.ReactNode }) {
+  const [language, setLanguage] = useState<Language>(() => loadLanguage())
+
+  const value = useMemo<I18nContextValue>(() => {
+    const t = (key: string, params?: Record<string, string | number>): string => {
+      const fallback = TRANSLATIONS.nl[key] ?? key
+      const template = TRANSLATIONS[language][key] ?? fallback
+      if (!params) return template
+      return template.replace(/\{(\w+)\}/g, (_, k: string) => String(params[k] ?? `{${k}}`))
+    }
+
+    const setAndPersistLanguage = (lang: Language) => {
+      setLanguage(lang)
+      try { localStorage.setItem(LANGUAGE_KEY, lang) } catch { /* ignore */ }
+    }
+
+    return {
+      language,
+      setLanguage: setAndPersistLanguage,
+      toggleLanguage: () => setAndPersistLanguage(language === 'nl' ? 'en' : 'nl'),
+      t,
+    }
+  }, [language])
+
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
+}
+
+export function useI18n(): I18nContextValue {
+  const ctx = useContext(I18nContext)
+  if (!ctx) throw new Error('useI18n must be used inside I18nProvider')
+  return ctx
+}
